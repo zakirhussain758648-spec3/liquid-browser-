@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Liquid Browser - Stable Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = { darkMode: 'class' }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Icons", "Helvetica Neue", Helvetica, Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+        
+        .glass-bar {
+            background: rgba(255, 255, 255, 0.48);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.1);
+        }
+        .dark .glass-bar {
+            background: rgba(20, 20, 25, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        ::-webkit-scrollbar { width: 0px; background: transparent; }
+
+        .anim-btn { transition: transform 0.15s ease; cursor: pointer; }
+        .anim-btn:active { transform: scale(0.85); }
+
+        .link-bounce {
+            transition: transform 0.2s ease;
+            cursor: pointer;
+        }
+        .link-bounce:hover { transform: scale(1.05); }
+    </style>
+</head>
+<body class="bg-gray-50 dark:bg-black text-black dark:text-white h-screen flex flex-col justify-between overflow-hidden select-none m-0 p-0">
+
+    <!-- Top Floating Bar -->
+    <div class="absolute top-3 left-3 right-3 z-50">
+        <header class="glass-bar px-4 py-2.5 rounded-2xl flex items-center justify-between">
+            <div class="flex items-center space-x-4 text-blue-600 dark:text-blue-400 text-base">
+                <button id="history-open-btn" class="anim-btn" title="History"><i class="fa-solid fa-clock-rotate-left"></i></button>
+            </div>
+            <div class="flex items-center space-x-4 text-gray-700 dark:text-gray-300 text-base">
+                <i class="fa-solid fa-shield-halved text-green-500 text-sm" title="Protected"></i>
+                <button id="settings-open-btn" class="anim-btn"><i class="fa-solid fa-gear"></i></button>
+            </div>
+        </header>
+    </div>
+
+    <!-- Main Viewport -->
+    <main class="flex-1 relative flex flex-col items-center justify-center w-full h-full">
+        <!-- Start Page -->
+        <div id="start-page" class="w-full max-w-md text-center space-y-6 px-4 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 transition-opacity duration-200">
+            <div class="space-y-2">
+                <h1 class="text-3xl font-bold tracking-tight">Liquid Browser</h1>
+                <p class="text-xs text-green-500 font-medium">Ready & Stable</p>
+            </div>
+            <div class="grid grid-cols-4 gap-4 px-2">
+                <!-- Wikipedia -->
+                <div class="flex flex-col items-center space-y-1.5 link-bounce quick-link" data-url="https://en.wikipedia.org">
+                    <div class="w-14 h-14 bg-white/90 dark:bg-gray-800/90 shadow-lg rounded-2xl flex items-center justify-center text-gray-800 dark:text-white text-2xl">
+                        <i class="fa-brands fa-wikipedia-w"></i>
+                    </div>
+                    <span class="text-xs text-gray-500 dark:text-gray-400 font-medium">Wiki</span>
+                </div>
+                <!-- Project Gutenberg (E-Books) -->
+                <div class="flex flex-col items-center space-y-1.5 link-bounce quick-link" data-url="https://www.gutenberg.org">
+                    <div class="w-14 h-14 bg-white/90 dark:bg-gray-800/90 shadow-lg rounded-2xl flex items-center justify-center text-emerald-600 text-2xl">
+                        <i class="fa-solid fa-book-open"></i>
+                    </div>
+                    <span class="text-xs text-gray-500 dark:text-gray-400 font-medium">E-Books</span>
+                </div>
+                <!-- Internet Archive -->
+                <div class="flex flex-col items-center space-y-1.5 link-bounce quick-link" data-url="https://archive.org">
+                    <div class="w-14 h-14 bg-white/90 dark:bg-gray-800/90 shadow-lg rounded-2xl flex items-center justify-center text-amber-600 text-2xl">
+                        <i class="fa-solid fa-building-columns"></i>
+                    </div>
+                    <span class="text-xs text-gray-500 dark:text-gray-400 font-medium">Archive</span>
+                </div>
+                <!-- Wiktionary -->
+                <div class="flex flex-col items-center space-y-1.5 link-bounce quick-link" data-url="https://www.wiktionary.org">
+                    <div class="w-14 h-14 bg-white/90 dark:bg-gray-800/90 shadow-lg rounded-2xl flex items-center justify-center text-blue-500 text-2xl">
+                        <i class="fa-solid fa-language"></i>
+                    </div>
+                    <span class="text-xs text-gray-500 dark:text-gray-400 font-medium">Dict</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Frame Container -->
+        <div id="frame-container" class="w-full h-full hidden absolute inset-0 bg-white dark:bg-black">
+            <iframe id="browser-frame" class="w-full h-full border-none" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+        </div>
+    </main>
+
+    <!-- Bottom Toolbar -->
+    <div class="absolute bottom-3 left-3 right-3 z-50">
+        <nav class="glass-bar px-4 py-2.5 rounded-3xl flex flex-col space-y-2">
+            <div class="search-pill flex items-center bg-white/40 dark:bg-black/40 rounded-xl px-3 py-1.5 space-x-2 border border-white/20">
+                <i id="reload-btn" class="fa-solid fa-rotate-right text-gray-500 dark:text-gray-400 text-xs anim-btn" title="Reload"></i>
+                <input type="text" id="url-input" placeholder="Search or type URL..." 
+                       class="bg-transparent border-none outline-none w-full text-sm text-center focus:text-left text-black dark:text-white placeholder-gray-500 font-medium">
+                <i class="fa-solid fa-lock text-blue-500 text-xs"></i>
+            </div>
+
+            <div class="flex items-center justify-between px-4 text-blue-600 dark:text-blue-400 text-[1.1rem]">
+                <button id="nav-back" class="anim-btn"><i class="fa-solid fa-chevron-left"></i></button>
+                <button id="nav-forward" class="anim-btn"><i class="fa-solid fa-chevron-right"></i></button>
+                <button id="nav-share" class="anim-btn"><i class="fa-solid fa-arrow-up-from-bracket"></i></button>
+                <button id="nav-bookmark-btn" class="anim-btn"><i id="bookmark-icon" class="fa-regular fa-bookmark"></i></button>
+                <button id="nav-home" class="anim-btn"><i class="fa-regular fa-clone"></i></button>
+            </div>
+        </nav>
+    </div>
+
+    <!-- Bookmarks Modal -->
+    <div id="bookmarks-modal" class="fixed inset-0 bg-black/40 backdrop-blur-sm hidden items-center justify-center z-[60] p-4">
+        <div class="bg-white dark:bg-neutral-900 w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl border border-white/20 text-sm">
+            <div class="flex justify-between items-center border-b border-gray-200 dark:border-neutral-800 pb-3">
+                <h2 class="font-bold text-[17px]">Saved Bookmarks</h2>
+                <button id="bookmarks-close-btn" class="bg-gray-200 dark:bg-gray-800 w-7 h-7 rounded-full flex items-center justify-center text-gray-500"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="bookmarks-list" class="max-h-60 overflow-y-auto space-y-2"></div>
+        </div>
+    </div>
+
+    <!-- History Modal -->
+    <div id="history-modal" class="fixed inset-0 bg-black/40 backdrop-blur-sm hidden items-center justify-center z-[60] p-4">
+        <div class="bg-white dark:bg-neutral-900 w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl border border-white/20 text-sm">
+            <div class="flex justify-between items-center border-b border-gray-200 dark:border-neutral-800 pb-3">
+                <h2 class="font-bold text-[17px]">History</h2>
+                <div class="flex items-center space-x-3">
+                    <button id="clear-history-btn" class="text-xs text-red-500 font-medium">Clear</button>
+                    <button id="history-close-btn" class="bg-gray-200 dark:bg-gray-800 w-7 h-7 rounded-full flex items-center justify-center text-gray-500"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+            </div>
+            <div id="history-list" class="max-h-60 overflow-y-auto space-y-2"></div>
+        </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="fixed inset-0 bg-black/40 backdrop-blur-sm hidden items-center justify-center z-[60] p-4">
+        <div class="bg-white dark:bg-neutral-900 w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl border border-white/20 text-sm">
+            <div class="flex justify-between items-center border-b border-gray-200 dark:border-neutral-800 pb-3">
+                <h2 class="font-bold text-[17px]">Settings</h2>
+                <button id="settings-close-btn" class="bg-gray-200 dark:bg-gray-800 w-7 h-7 rounded-full flex items-center justify-center text-gray-500"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="flex justify-between items-center py-1">
+                <span>Dark Theme</span>
+                <input type="checkbox" id="dark-toggle" class="accent-blue-500 w-5 h-5 cursor-pointer">
+            </div>
+        </div>
+    </div>
+
+    <!-- Core Script -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const urlInput = document.getElementById('url-input');
+            const browserFrame = document.getElementById('browser-frame');
+            const frameContainer = document.getElementById('frame-container');
+            const startPage = document.getElementById('start-page');
+            const settingsModal = document.getElementById('settings-modal');
+            const bookmarksModal = document.getElementById('bookmarks-modal');
+            const historyModal = document.getElementById('history-modal');
+            const bookmarksList = document.getElementById('bookmarks-list');
+            const historyList = document.getElementById('history-list');
+            const bookmarkIcon = document.getElementById('bookmark-icon');
+            const darkToggle = document.getElementById('dark-toggle');
+
+            let bookmarks = JSON.parse(localStorage.getItem('liquid_bookmarks') || '[]');
+            let history = JSON.parse(localStorage.getItem('liquid_history') || '[]');
+
+            if (document.documentElement.classList.contains('dark') && darkToggle) {
+                darkToggle.checked = true;
+            }
+
+            window.loadUrl = function(targetUrl) {
+                if (!targetUrl) return;
+                let finalUrl = targetUrl.trim();
+
+                if (!finalUrl.startsWith('http://') && !finalUrl.startsWith('https://')) {
+                    if (finalUrl.includes('.') && !finalUrl.includes(' ')) {
+                        finalUrl = 'https://' + finalUrl;
+                    } else {
+                        finalUrl = `https://lite.duckduckgo.com/lite/?q=${encodeURIComponent(finalUrl)}`;
+                    }
+                }
+
+                urlInput.value = finalUrl;
+                
+                // Save history
+                history = history.filter(item => item.url !== finalUrl);
+                history.unshift({ url: finalUrl, time: new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}) });
+                if(history.length > 30) history.pop();
+                localStorage.setItem('liquid_history', JSON.stringify(history));
+
+                // Check bookmark status
+                if(bookmarks.some(b => b.url === finalUrl)) {
+                    bookmarkIcon.className = "fa-solid fa-bookmark text-blue-500";
+                } else {
+                    bookmarkIcon.className = "fa-regular fa-bookmark";
+                }
+
+                startPage.classList.add('hidden');
+                frameContainer.classList.remove('hidden');
+                browserFrame.src = finalUrl;
+            };
+
+            urlInput.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') loadUrl(urlInput.value);
+            });
+
+            document.querySelectorAll('.quick-link').forEach(item => {
+                item.addEventListener('click', () => loadUrl(item.getAttribute('data-url')));
+            });
+
+            window.goHome = function() {
+                frameContainer.classList.add('hidden');
+                browserFrame.src = '';
+                startPage.classList.remove('hidden');
+                urlInput.value = '';
+                bookmarkIcon.className = "fa-regular fa-bookmark";
+            };
+
+            window.reloadPage = function() {
+                if(browserFrame.src) browserFrame.src = browserFrame.src;
+            };
+
+            window.goBack = function() {
+                try { browserFrame.contentWindow.history.back(); } catch(e) { goHome(); }
+            };
+
+            window.goForward = function() {
+                try { browserFrame.contentWindow.history.forward(); } catch(e) {}
+            };
+
+            // Toggle Bookmark
+            document.getElementById('nav-bookmark-btn').addEventListener('click', () => {
+                if(frameContainer.classList.contains('hidden')) {
+                    renderBookmarks();
+                    bookmarksModal.classList.remove('hidden');
+                    bookmarksModal.classList.add('flex');
+                } else {
+                    const currentUrl = urlInput.value.trim();
+                    if(!currentUrl) return;
+                    const idx = bookmarks.findIndex(b => b.url === currentUrl);
+                    if(idx > -1) {
+                        bookmarks.splice(idx, 1);
+                        bookmarkIcon.className = "fa-regular fa-bookmark";
+                    } else {
+                        bookmarks.push({ url: currentUrl, title: currentUrl.replace('https://', '').replace('http://', '') });
+                        bookmarkIcon.className = "fa-solid fa-bookmark text-blue-500";
+                    }
+                    localStorage.setItem('liquid_bookmarks', JSON.stringify(bookmarks));
+                }
+            });
+
+            function renderBookmarks() {
+                bookmarksList.innerHTML = bookmarks.length === 0 ? '<div class="text-center text-xs text-gray-400 py-4">No bookmarks</div>' : '';
+                bookmarks.forEach((b, idx) => {
+                    const div = document.createElement('div');
+                    div.className = "flex items-center justify-between p-2.5 bg-gray-100 dark:bg-neutral-800 rounded-xl";
+                    div.innerHTML = `<span class="text-xs truncate max-w-[200px] cursor-pointer" onclick="loadUrl('${b.url}'); bookmarksModal.classList.add('hidden'); bookmarksModal.classList.remove('flex');">${b.title}</span><button onclick="bookmarks.splice(${idx},1); localStorage.setItem('liquid_bookmarks', JSON.stringify(bookmarks)); renderBookmarks();" class="text-red-500 text-xs"><i class="fa-solid fa-trash"></i></button>`;
+                    bookmarksList.appendChild(div);
+                });
+            }
+
+            // History view
+            document.getElementById('history-open-btn').addEventListener('click', () => {
+                historyList.innerHTML = history.length === 0 ? '<div class="text-center text-xs text-gray-400 py-4">No history</div>' : '';
+                history.forEach(h => {
+                    const div = document.createElement('div');
+                    div.className = "flex items-center justify-between p-2.5 bg-gray-100 dark:bg-neutral-800 rounded-xl cursor-pointer";
+                    div.innerHTML = `<span class="text-xs truncate max-w-[220px]">${h.url}</span><span class="text-[10px] text-gray-400">${h.time}</span>`;
+                    div.onclick = () => { loadUrl(h.url); historyModal.classList.add('hidden'); historyModal.classList.remove('flex'); };
+                    historyList.appendChild(div);
+                });
+                historyModal.classList.remove('hidden');
+                historyModal.classList.add('flex');
+            });
+
+            document.getElementById('clear-history-btn').addEventListener('click', () => {
+                history = [];
+                localStorage.setItem('liquid_history', JSON.stringify(history));
+                historyList.innerHTML = '<div class="text-center text-xs text-gray-400 py-4">No history</div>';
+            });
+
+            // Settings
+            document.getElementById('settings-open-btn').addEventListener('click', () => {
+                settingsModal.classList.remove('hidden');
+                settingsModal.classList.add('flex');
+            });
+
+            document.getElementById('settings-close-btn').addEventListener('click', () => {
+                settingsModal.classList.add('hidden');
+                settingsModal.classList.remove('flex');
+            });
+
+            document.getElementById('bookmarks-close-btn').addEventListener('click', () => {
+                bookmarksModal.classList.add('hidden');
+                bookmarksModal.classList.remove('flex');
+            });
+
+            document.getElementById('history-close-btn').addEventListener('click', () => {
+                historyModal.classList.add('hidden');
+                historyModal.classList.remove('flex');
+            });
+
+            darkToggle.addEventListener('change', (e) => {
+                if (e.target.checked) document.documentElement.classList.add('dark');
+                else document.documentElement.classList.remove('dark');
+            });
+
+            // Nav bindings
+            document.getElementById('reload-btn').addEventListener('click', reloadPage);
+            document.getElementById('nav-back').addEventListener('click', goBack);
+            document.getElementById('nav-forward').addEventListener('click', goForward);
+            document.getElementById('nav-home').addEventListener('click', goHome);
+            document.getElementById('nav-share').addEventListener('click', () => {
+                if(urlInput.value) alert("URL: " + urlInput.value);
+            });
+        });
+    </script>
+</body>
+</html>
